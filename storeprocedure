@@ -1,0 +1,270 @@
+Absolutely! Since you want a **complete learning guide for SQL Server stored procedures (SPs)** with examples like the ones you shared, I’ll create a **step-by-step tutorial** that covers everything—from basics to advanced topics—with clear commands and explanations. I’ll also tie it to your `mst_patient_allergy` example.
+
+---
+
+# **SQL Server Stored Procedure (SP) Tutorial**
+
+## **1️⃣ What is a Stored Procedure?**
+
+A **Stored Procedure** is a precompiled set of SQL statements that you can execute repeatedly.
+**Benefits:**
+
+* Reuse code
+* Improve performance
+* Centralize logic
+* Enhance security (avoid SQL injection)
+
+---
+
+## **2️⃣ Basic Syntax of a Stored Procedure**
+
+```sql
+CREATE PROCEDURE procedure_name
+    @param1 datatype,
+    @param2 datatype = default_value  -- optional
+AS
+BEGIN
+    -- SQL statements
+    SELECT * FROM table_name WHERE column = @param1;
+END
+```
+
+**Example:**
+
+```sql
+CREATE PROCEDURE sp_GetAllPatients
+AS
+BEGIN
+    SELECT * FROM mst_patient;
+END
+```
+
+---
+
+## **3️⃣ Parameters in Stored Procedures**
+
+Stored procedures can have **input parameters**, **output parameters**, or both.
+
+**Input parameter example:**
+
+```sql
+CREATE PROCEDURE sp_GetPatientByID
+    @patient_id BIGINT
+AS
+BEGIN
+    SELECT * FROM mst_patient WHERE id = @patient_id;
+END
+```
+
+**Output parameter example:**
+
+```sql
+CREATE PROCEDURE sp_GetPatientCount
+    @count INT OUTPUT
+AS
+BEGIN
+    SELECT @count = COUNT(*) FROM mst_patient;
+END
+
+-- Execute
+DECLARE @total INT;
+EXEC sp_GetPatientCount @count = @total OUTPUT;
+SELECT @total;
+```
+
+---
+
+## **4️⃣ Conditional Logic in Stored Procedures**
+
+You can use `IF...ELSE`, `CASE`, `WHILE`, etc.
+
+**Example with INSERT or UPDATE (like your SP):**
+
+```sql
+CREATE PROCEDURE sp_PatientAllergy_Save
+    @id BIGINT = NULL,
+    @patient_id BIGINT,
+    @allergy_name NVARCHAR(200),
+    @severity VARCHAR(50),
+    @LOrgID BIGINT,
+    @LLocationID BIGINT,
+    @created_by BIGINT
+AS
+BEGIN
+    IF @id IS NULL OR @id = 0
+    BEGIN
+        INSERT INTO mst_patient_allergy (patient_id, allergy_name, severity, LOrgID, LLocationID, created_by)
+        VALUES (@patient_id, @allergy_name, @severity, @LOrgID, @LLocationID, @created_by)
+    END
+    ELSE
+    BEGIN
+        UPDATE mst_patient_allergy
+        SET allergy_name = @allergy_name, severity = @severity
+        WHERE id = @id AND LOrgID = @LOrgID AND LLocationID = @LLocationID
+    END
+END
+```
+
+---
+
+## **5️⃣ Retrieving Data with Stored Procedures**
+
+**Example: Get allergies by patient:**
+
+```sql
+CREATE PROCEDURE sp_PatientAllergy_GetByPatient
+    @patient_id BIGINT,
+    @LOrgID BIGINT,
+    @LLocationID BIGINT
+AS
+BEGIN
+    SELECT * 
+    FROM mst_patient_allergy
+    WHERE patient_id = @patient_id
+      AND LOrgID = @LOrgID
+      AND LLocationID = @LLocationID
+      AND is_active = 1
+END
+```
+
+**Executing it:**
+
+```sql
+EXEC sp_PatientAllergy_GetByPatient
+    @patient_id = 101,
+    @LOrgID = 1,
+    @LLocationID = 10;
+```
+
+---
+
+## **6️⃣ Advanced Stored Procedure Concepts**
+
+### **6.1 Transactions**
+
+Ensure data consistency during multiple operations.
+
+```sql
+CREATE PROCEDURE sp_PatientAllergy_Delete
+    @id BIGINT,
+    @LOrgID BIGINT,
+    @LLocationID BIGINT
+AS
+BEGIN
+    BEGIN TRANSACTION
+    BEGIN TRY
+        UPDATE mst_patient_allergy
+        SET is_active = 0
+        WHERE id = @id AND LOrgID = @LOrgID AND LLocationID = @LLocationID;
+
+        COMMIT TRANSACTION
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION
+        THROW; -- Rethrow the error
+    END CATCH
+END
+```
+
+---
+
+### **6.2 Error Handling**
+
+Use `TRY...CATCH` to handle errors gracefully.
+
+```sql
+BEGIN TRY
+    -- SQL statements
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS ErrorNumber,
+           ERROR_MESSAGE() AS ErrorMessage;
+END CATCH
+```
+
+---
+
+### **6.3 Dynamic SQL**
+
+Useful for queries where table names or columns are dynamic.
+
+```sql
+CREATE PROCEDURE sp_SearchPatientAllergy
+    @columnName NVARCHAR(50),
+    @value NVARCHAR(200)
+AS
+BEGIN
+    DECLARE @sql NVARCHAR(MAX);
+    SET @sql = 'SELECT * FROM mst_patient_allergy WHERE ' + QUOTENAME(@columnName) + ' = @val';
+    EXEC sp_executesql @sql, N'@val NVARCHAR(200)', @val=@value;
+END
+```
+
+---
+
+### **6.4 Output Multiple Result Sets**
+
+You can return multiple SELECT statements from a single SP.
+
+```sql
+CREATE PROCEDURE sp_GetPatientDetails
+    @patient_id BIGINT
+AS
+BEGIN
+    SELECT * FROM mst_patient WHERE id = @patient_id;
+    SELECT * FROM mst_patient_allergy WHERE patient_id = @patient_id AND is_active = 1;
+END
+```
+
+---
+
+### **6.5 Best Practices**
+
+1. Use **meaningful names**: `sp_PatientAllergy_Save` is good. Avoid generic names like `sp1`.
+2. Use **transactions** for multiple related updates.
+3. Always **filter by tenant/org** in multi-tenant apps.
+4. Use **SET NOCOUNT ON** to avoid unnecessary result messages:
+
+```sql
+SET NOCOUNT ON;
+```
+
+5. Comment your code. It helps maintainability.
+
+---
+
+## **7️⃣ Complete Flow Example for `mst_patient_allergy`**
+
+```sql
+-- Save or update allergy
+EXEC sp_PatientAllergy_Save 
+    @id = NULL,
+    @patient_id = 101,
+    @allergy_name = 'Peanuts',
+    @severity = 'High',
+    @LOrgID = 1,
+    @LLocationID = 10,
+    @created_by = 1;
+
+-- Get allergies for a patient
+EXEC sp_PatientAllergy_GetByPatient 
+    @patient_id = 101, 
+    @LOrgID = 1, 
+    @LLocationID = 10;
+
+-- Soft delete an allergy
+EXEC sp_PatientAllergy_Delete 
+    @id = 5,
+    @LOrgID = 1,
+    @LLocationID = 10;
+```
+
+---
+
+This tutorial covers **everything from basic SPs, parameters, conditional logic, transactions, error handling, to multi-tenant filtering**—all tied to your example.
+
+---
+
+If you want, I can create a **full PDF-style “SP Learning Material” with 30+ example commands, exercises, and explanations**, so you can literally learn and practice end-to-end.
+
+Do you want me to do that next?
