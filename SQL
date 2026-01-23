@@ -1,0 +1,585 @@
+# Complete SQL Tutorial - From Basics to Patient Allergy System
+
+---
+
+## PART 1: SQL FUNDAMENTALS
+
+### What is SQL?
+SQL (Structured Query Language) is a language used to talk to databases. Think of a database as an Excel file with multiple sheets (tables).
+
+---
+
+## PART 2: UNDERSTANDING TABLES
+
+### What is a Table?
+A table stores data in rows and columns, like a spreadsheet.
+
+**Simple Example:**
+
+```
+Table: students
++----+-----------+-----+
+| id | name      | age |
++----+-----------+-----+
+| 1  | John      | 20  |
+| 2  | Sarah     | 22  |
+| 3  | Mike      | 21  |
++----+-----------+-----+
+```
+
+### Creating a Simple Table
+
+```sql
+CREATE TABLE students (
+    id INT,
+    name VARCHAR(50),
+    age INT
+)
+```
+
+**Breakdown:**
+- `CREATE TABLE` = Make a new table
+- `students` = Name of the table
+- `id INT` = Column named "id" that stores whole numbers
+- `name VARCHAR(50)` = Column for text up to 50 characters
+- `age INT` = Column for age (whole number)
+
+---
+
+## PART 3: DATA TYPES
+
+### Common Data Types:
+
+| Data Type | What It Stores | Example |
+|-----------|---------------|---------|
+| `INT` | Whole numbers | 1, 25, 1000 |
+| `BIGINT` | Very large whole numbers | 9999999999 |
+| `VARCHAR(n)` | Text up to n characters | "John", "Hello" |
+| `NVARCHAR(n)` | Unicode text (supports all languages) | "你好", "مرحبا" |
+| `DATETIME` | Date and time | 2024-01-15 14:30:00 |
+| `BIT` | True/False (1 or 0) | 1 (true), 0 (false) |
+
+---
+
+## PART 4: CONSTRAINTS
+
+### What are Constraints?
+Rules that control what data can be entered.
+
+### 1. PRIMARY KEY
+Uniquely identifies each row (like a student ID card).
+
+```sql
+CREATE TABLE students (
+    id INT PRIMARY KEY,  -- Each student has unique ID
+    name VARCHAR(50)
+)
+```
+
+### 2. IDENTITY(1,1)
+Auto-generates numbers automatically.
+
+```sql
+id BIGINT IDENTITY(1,1)
+```
+- Starts at 1
+- Increases by 1 each time
+- You don't need to provide this value
+
+**Example:**
+```sql
+-- You insert: name = "John"
+-- Database creates: id = 1, name = "John"
+-- You insert: name = "Sarah"
+-- Database creates: id = 2, name = "Sarah"
+```
+
+### 3. NOT NULL
+Field must have a value (cannot be empty).
+
+```sql
+name VARCHAR(50) NOT NULL  -- Name is required
+age INT                     -- Age is optional
+```
+
+### 4. DEFAULT
+Sets automatic value if none provided.
+
+```sql
+is_active BIT DEFAULT 1  -- Auto-sets to 1 if you don't specify
+created_date DATETIME DEFAULT GETDATE()  -- Auto-sets current date/time
+```
+
+---
+
+## PART 5: BASIC SQL OPERATIONS
+
+### INSERT - Adding Data
+
+```sql
+-- Add new student
+INSERT INTO students (name, age)
+VALUES ('John', 20)
+```
+
+**With multiple columns:**
+```sql
+INSERT INTO students (id, name, age, is_active)
+VALUES (1, 'John', 20, 1)
+```
+
+### SELECT - Reading Data
+
+```sql
+-- Get all students
+SELECT * FROM students
+
+-- Get specific columns
+SELECT name, age FROM students
+
+-- Get students where age is 20
+SELECT * FROM students WHERE age = 20
+```
+
+### UPDATE - Changing Data
+
+```sql
+-- Update student's age
+UPDATE students
+SET age = 21
+WHERE id = 1
+```
+
+### DELETE - Removing Data
+
+```sql
+-- Delete student
+DELETE FROM students WHERE id = 1
+```
+
+---
+
+## PART 6: WHERE CLAUSE (Filtering)
+
+### Single Condition
+```sql
+SELECT * FROM students WHERE age = 20
+```
+
+### Multiple Conditions (AND)
+```sql
+SELECT * FROM students 
+WHERE age = 20 AND name = 'John'
+```
+
+### Multiple Conditions (OR)
+```sql
+SELECT * FROM students 
+WHERE age = 20 OR age = 21
+```
+
+---
+
+## PART 7: STORED PROCEDURES
+
+### What is a Stored Procedure?
+A saved SQL script that you can run multiple times. Like a function in programming.
+
+### Simple Example:
+
+```sql
+-- Create procedure
+CREATE PROCEDURE GetStudentByAge
+    @age INT
+AS
+BEGIN
+    SELECT * FROM students WHERE age = @age
+END
+
+-- Run procedure
+EXEC GetStudentByAge @age = 20
+```
+
+**Benefits:**
+- Write once, use many times
+- Easier to maintain
+- More secure
+- Faster execution
+
+---
+
+## PART 8: PARAMETERS IN STORED PROCEDURES
+
+### Input Parameters
+Values you pass into the procedure.
+
+```sql
+CREATE PROCEDURE AddStudent
+    @name VARCHAR(50),
+    @age INT
+AS
+BEGIN
+    INSERT INTO students (name, age)
+    VALUES (@name, @age)
+END
+
+-- Usage
+EXEC AddStudent @name = 'John', @age = 20
+```
+
+### Optional Parameters (Default Values)
+
+```sql
+CREATE PROCEDURE GetStudents
+    @age INT = NULL  -- NULL means optional
+AS
+BEGIN
+    IF @age IS NULL
+        SELECT * FROM students  -- Get all if no age provided
+    ELSE
+        SELECT * FROM students WHERE age = @age  -- Filter by age
+END
+
+-- Usage
+EXEC GetStudents  -- Gets all students
+EXEC GetStudents @age = 20  -- Gets students aged 20
+```
+
+---
+
+## PART 9: IF STATEMENTS IN SQL
+
+```sql
+IF condition
+    -- Do this if condition is true
+ELSE
+    -- Do this if condition is false
+```
+
+**Example:**
+
+```sql
+DECLARE @age INT = 20
+
+IF @age >= 18
+    PRINT 'Adult'
+ELSE
+    PRINT 'Minor'
+```
+
+**Checking NULL:**
+```sql
+IF @id IS NULL
+    PRINT 'No ID provided'
+ELSE
+    PRINT 'ID provided'
+```
+
+---
+
+## PART 10: NOW LET'S UNDERSTAND YOUR ALLERGY SYSTEM
+
+### Step 1: The Table Structure
+
+```sql
+CREATE TABLE mst_patient_allergy (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    patient_id BIGINT NOT NULL,
+    allergy_name NVARCHAR(200) NOT NULL,
+    severity VARCHAR(50),
+    LOrgID BIGINT NOT NULL,
+    LLocationID BIGINT NOT NULL,
+    created_by BIGINT NOT NULL,
+    created_date DATETIME DEFAULT GETDATE(),
+    is_active BIT DEFAULT 1
+)
+```
+
+**Translated to plain English:**
+
+```
+Create a table called "mst_patient_allergy" that stores:
+
+1. id (auto-generated unique number for each allergy record)
+2. patient_id (which patient has this allergy - required)
+3. allergy_name (name of the allergy like "Penicillin" - required)
+4. severity (how bad is it: Mild/Moderate/Severe - optional)
+5. LOrgID (which hospital/organization - required)
+6. LLocationID (which branch/location - required)
+7. created_by (which doctor/user entered this - required)
+8. created_date (when was this entered - auto-filled)
+9. is_active (is this record active? - auto-set to yes)
+```
+
+### Step 2: Save Procedure (Insert OR Update)
+
+```sql
+CREATE PROCEDURE sp_PatientAllergy_Save
+    @id BIGINT = NULL,           -- Optional: NULL = new, number = update
+    @patient_id BIGINT,          -- Required: which patient
+    @allergy_name NVARCHAR(200), -- Required: allergy name
+    @severity VARCHAR(50),       -- Optional: severity
+    @LOrgID BIGINT,             -- Required: organization
+    @LLocationID BIGINT,        -- Required: location
+    @created_by BIGINT          -- Required: who's creating this
+AS
+BEGIN
+    -- Check if creating new or updating existing
+    IF @id IS NULL OR @id = 0
+        -- CREATE NEW ALLERGY RECORD
+        INSERT INTO mst_patient_allergy 
+            (patient_id, allergy_name, severity, LOrgID, LLocationID, created_by)
+        VALUES 
+            (@patient_id, @allergy_name, @severity, @LOrgID, @LLocationID, @created_by)
+    ELSE
+        -- UPDATE EXISTING ALLERGY RECORD
+        UPDATE mst_patient_allergy
+        SET allergy_name = @allergy_name, 
+            severity = @severity
+        WHERE id = @id 
+          AND LOrgID = @LOrgID 
+          AND LLocationID = @LLocationID
+END
+```
+
+**How it works step by step:**
+
+```
+1. You call the procedure with values
+2. SQL checks: Is @id NULL or 0?
+   
+   YES (@id is NULL or 0):
+       → Insert new record
+       → SQL auto-generates new id
+       → SQL auto-sets created_date to now
+       → SQL auto-sets is_active to 1
+   
+   NO (@id has a value like 5):
+       → Update existing record with id = 5
+       → Only changes allergy_name and severity
+       → Checks LOrgID and LLocationID for security
+```
+
+**Example Usage:**
+
+**Creating New Allergy:**
+```sql
+EXEC sp_PatientAllergy_Save
+    @id = NULL,                    -- NULL = create new
+    @patient_id = 1001,            -- Patient number 1001
+    @allergy_name = 'Peanuts',     -- Allergic to peanuts
+    @severity = 'Severe',          -- Severe allergy
+    @LOrgID = 100,                 -- Hospital ID 100
+    @LLocationID = 501,            -- Branch ID 501
+    @created_by = 789              -- Doctor ID 789
+```
+
+**Result in database:**
+```
+id: 1 (auto-generated)
+patient_id: 1001
+allergy_name: Peanuts
+severity: Severe
+LOrgID: 100
+LLocationID: 501
+created_by: 789
+created_date: 2024-01-15 10:30:00 (auto-generated)
+is_active: 1 (auto-set)
+```
+
+**Updating Existing Allergy:**
+```sql
+EXEC sp_PatientAllergy_Save
+    @id = 1,                       -- Update record #1
+    @patient_id = 1001,
+    @allergy_name = 'All Nuts',    -- Changed from "Peanuts"
+    @severity = 'Moderate',        -- Changed from "Severe"
+    @LOrgID = 100,
+    @LLocationID = 501,
+    @created_by = 789
+```
+
+**Result: Record #1 is updated with new name and severity**
+
+### Step 3: Get Procedure (Retrieve Data)
+
+```sql
+CREATE PROCEDURE sp_PatientAllergy_GetByPatient
+    @patient_id BIGINT,
+    @LOrgID BIGINT,
+    @LLocationID BIGINT
+AS
+BEGIN
+    SELECT * FROM mst_patient_allergy
+    WHERE patient_id = @patient_id        -- Get this patient's allergies
+      AND LOrgID = @LOrgID                -- Only from this organization
+      AND LLocationID = @LLocationID      -- Only from this location
+      AND is_active = 1                   -- Only active records
+END
+```
+
+**Usage:**
+```sql
+EXEC sp_PatientAllergy_GetByPatient
+    @patient_id = 1001,
+    @LOrgID = 100,
+    @LLocationID = 501
+```
+
+**Returns all active allergies for patient 1001 in hospital 100, branch 501**
+
+---
+
+## PART 11: MULTI-TENANT CONCEPT
+
+### What is Multi-Tenant?
+Multiple organizations use the same database, but each can only see their own data.
+
+**Real-world analogy:**
+Think of an apartment building:
+- Building = Database
+- Each apartment = Different hospital
+- Each can't see inside other apartments = Data isolation
+
+**In your system:**
+```sql
+Hospital A (LOrgID = 100):
+  - Branch City1 (LLocationID = 501)
+  - Branch City2 (LLocationID = 502)
+
+Hospital B (LOrgID = 200):
+  - Branch City3 (LLocationID = 601)
+```
+
+**Security in queries:**
+```sql
+-- Hospital A, Branch City1 can ONLY see:
+WHERE LOrgID = 100 AND LLocationID = 501
+
+-- Hospital B, Branch City3 can ONLY see:
+WHERE LOrgID = 200 AND LLocationID = 601
+```
+
+This prevents Hospital A from seeing Hospital B's patient data!
+
+---
+
+## PART 12: COMPLETE WORKFLOW EXAMPLE
+
+### Scenario: Patient John visits Dr. Smith who discovers John is allergic to Penicillin
+
+**Step 1: Dr. Smith adds the allergy**
+```sql
+EXEC sp_PatientAllergy_Save
+    @id = NULL,                  -- New record
+    @patient_id = 1001,          -- John's patient ID
+    @allergy_name = 'Penicillin',
+    @severity = 'Severe',
+    @LOrgID = 100,              -- City Hospital
+    @LLocationID = 501,         -- Main Branch
+    @created_by = 789           -- Dr. Smith's ID
+```
+
+**Database creates:**
+```
+Record #1:
+  id: 1
+  patient_id: 1001
+  allergy_name: Penicillin
+  severity: Severe
+  LOrgID: 100
+  LLocationID: 501
+  created_by: 789
+  created_date: 2024-01-15 10:00:00
+  is_active: 1
+```
+
+**Step 2: Later, John visits again. Nurse checks his allergies**
+```sql
+EXEC sp_PatientAllergy_GetByPatient
+    @patient_id = 1001,
+    @LOrgID = 100,
+    @LLocationID = 501
+```
+
+**Returns:**
+```
+id | patient_id | allergy_name | severity | created_date
+1  | 1001       | Penicillin   | Severe   | 2024-01-15 10:00:00
+```
+
+**Step 3: Dr. Smith realizes it's actually all Penicillin types**
+```sql
+EXEC sp_PatientAllergy_Save
+    @id = 1,                              -- Update existing record
+    @patient_id = 1001,
+    @allergy_name = 'All Penicillin antibiotics',  -- Updated
+    @severity = 'Severe',
+    @LOrgID = 100,
+    @LLocationID = 501,
+    @created_by = 789
+```
+
+**Record #1 is now updated:**
+```
+id | allergy_name                  | severity
+1  | All Penicillin antibiotics    | Severe
+```
+
+---
+
+## PART 13: PRACTICE EXERCISES
+
+### Exercise 1: Create a simple table
+```sql
+-- Create a table for storing medicines
+CREATE TABLE medicines (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2),
+    in_stock BIT DEFAULT 1
+)
+```
+
+### Exercise 2: Insert data
+```sql
+INSERT INTO medicines (name, price)
+VALUES ('Aspirin', 5.99)
+```
+
+### Exercise 3: Create a simple procedure
+```sql
+CREATE PROCEDURE GetMedicineByName
+    @name VARCHAR(100)
+AS
+BEGIN
+    SELECT * FROM medicines WHERE name = @name
+END
+```
+
+### Exercise 4: Use the procedure
+```sql
+EXEC GetMedicineByName @name = 'Aspirin'
+```
+
+---
+
+## SUMMARY
+
+**You learned:**
+1. ✅ What SQL is and how databases work
+2. ✅ Data types (INT, VARCHAR, DATETIME, BIT)
+3. ✅ Constraints (PRIMARY KEY, NOT NULL, DEFAULT, IDENTITY)
+4. ✅ Basic operations (INSERT, SELECT, UPDATE, DELETE)
+5. ✅ WHERE clause for filtering
+6. ✅ Stored procedures
+7. ✅ Parameters and IF statements
+8. ✅ How your allergy system works
+9. ✅ Multi-tenant security
+10. ✅ Complete real-world workflow
+
+**Your allergy system in simple terms:**
+- **Table**: Stores allergy information
+- **Save Procedure**: Adds new allergies or updates existing ones
+- **Get Procedure**: Retrieves patient's allergies
+- **Security**: Each hospital only sees their own data
